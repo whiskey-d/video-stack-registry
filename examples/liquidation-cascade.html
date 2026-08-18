@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><title>liquidation-cascade demo</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#0d1117}
+  #frame{width:1280px;height:720px;position:relative;overflow:hidden;background:#0d1117;
+    font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#e6edf3}
+  #title{position:absolute;left:56px;top:44px;font-size:32px;font-weight:700;z-index:5}
+  #sub{position:absolute;left:56px;top:90px;font-size:16px;color:#8b949e;z-index:5}
+  #stat{position:absolute;right:56px;top:44px;text-align:right;z-index:5}
+  #stat .n{font-size:44px;font-weight:800;color:#f85149}
+  #stat .l{font-size:13px;color:#8b949e;letter-spacing:.14em}
+  #chart{position:absolute;left:40px;right:40px;top:140px;bottom:70px}
+  .chip{position:absolute;font-size:14px;color:#8b949e;border:1px solid #21262d;
+    border-radius:6px;padding:5px 11px;background:#11161d;z-index:5}
+</style></head><body>
+<div id="frame">
+  <div id="title">THE 3:47 AM CASCADE</div>
+  <div id="sub">ETH-PERP · one forced sale triggers ninety more</div>
+  <div id="stat"><div class="l">LIQUIDATED IN 4 MIN</div><div class="n">$212M</div></div>
+  <div id="chart"></div>
+  <div class="chip" style="left:56px;bottom:22px">ccxt + cryptofeed → data/cascade.json → lightweight-charts → remotion</div>
+</div>
+<script>
+// mulberry32 — seeded, deterministic, same rule as a Remotion frame
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+  return((t^t>>>14)>>>0)/4294967296}}
+const r = rng(1337);
+const candles = [], vols = [];
+// epoch chosen so the first liquidation candle (i=78) displays 03:47
+// (lightweight-charts renders UTC, so bake the offset into the data)
+let px = 2840, t = 1786783620 - 18000 - 78*60;
+for (let i = 0; i < 120; i++) {
+  const cascade = i >= 78 && i < 92;
+  const drift = cascade ? -(18 + r()*34) : (r()-0.48)*14;
+  const o = px, c = px + drift;
+  const h = Math.max(o,c) + r()*8, l = Math.min(o,c) - r()*8 - (cascade ? r()*22 : 0);
+  candles.push({time:t, open:o, high:h, low:l, close:c});
+  vols.push({time:t, value:(cascade ? 620+r()*900 : 40+r()*90),
+             color: c>=o ? "rgba(63,185,80,0.55)" : "rgba(248,81,73,0.55)"});
+  px = c; t += 60;
+}
+const chart = LightweightCharts.createChart(document.getElementById("chart"), {
+  layout:{background:{color:"transparent"},textColor:"#8b949e",fontSize:13},
+  grid:{vertLines:{color:"#161b22"},horzLines:{color:"#161b22"}},
+  rightPriceScale:{borderColor:"#21262d"},
+  timeScale:{borderColor:"#21262d",timeVisible:true,secondsVisible:false},
+  crosshair:{mode:0}, handleScroll:false, handleScale:false,
+});
+const cs = chart.addCandlestickSeries({
+  upColor:"#3fb950",downColor:"#f85149",borderVisible:false,
+  wickUpColor:"#3fb950",wickDownColor:"#f85149"});
+cs.setData(candles);
+cs.setMarkers([{time:candles[78].time,position:"aboveBar",color:"#f85149",
+  shape:"arrowDown",text:"first liquidation"}]);
+const vs = chart.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"}});
+chart.priceScale("vol").applyOptions({scaleMargins:{top:0.82,bottom:0}});
+vs.setData(vols);
+chart.timeScale().fitContent();
+</script>
+</body></html>

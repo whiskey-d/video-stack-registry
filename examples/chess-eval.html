@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8"><title>chess-eval demo</title>
+<style>
+  html,body{margin:0;padding:0;background:#0d1117}
+  #frame{width:1280px;height:720px;position:relative;overflow:hidden;
+    background:radial-gradient(1200px 800px at 30% 20%, #161d27 0%, #0d1117 70%);
+    font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#e6edf3}
+  .chip{position:absolute;font-size:15px;letter-spacing:.06em;color:#8b949e;
+    border:1px solid #21262d;border-radius:6px;padding:6px 12px;background:#11161d}
+  #title{position:absolute;left:64px;top:52px;font-size:34px;font-weight:700;letter-spacing:.01em}
+  #sub{position:absolute;left:64px;top:100px;font-size:17px;color:#8b949e}
+  #best{position:absolute;left:64px;top:560px;font-size:52px;font-weight:800;color:#3fb950}
+  #bestlbl{position:absolute;left:64px;top:530px;font-size:15px;color:#8b949e;letter-spacing:.14em}
+  #evaltxt{position:absolute;left:64px;top:400px;font-size:80px;font-weight:800;color:#e6edf3}
+  #evallbl{position:absolute;left:66px;top:372px;font-size:15px;color:#8b949e;letter-spacing:.14em}
+</style></head><body>
+<div id="frame">
+  <div id="title">THE FOUR-MOVE TRAP</div>
+  <div id="sub">Scholar's Mate · after 3...Nf6??</div>
+  <div id="evallbl">STOCKFISH 18 EVAL</div>
+  <div id="evaltxt">#1</div>
+  <div id="bestlbl">BEST MOVE</div>
+  <div id="best">Qxf7#</div>
+  <div class="chip" style="left:64px;bottom:36px">stockfish → data/scene.json → remotion → mp4</div>
+  <svg id="board" width="560" height="560" style="position:absolute;right:120px;top:80px"></svg>
+  <svg id="evalbar" width="26" height="560" style="position:absolute;right:78px;top:80px">
+    <rect x="0" y="0" width="26" height="560" rx="5" fill="#22272e"/>
+    <rect x="0" y="0" width="26" height="548" rx="5" fill="#e6edf3"/>
+  </svg>
+</div>
+<script>
+// Deterministic render from a FEN — the same contract a Remotion component gets as props.
+const FEN = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq -";
+const GLYPH = {K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",
+               k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+const S = 70, svg = document.getElementById("board");
+const ns = "http://www.w3.org/2000/svg";
+const rows = FEN.split(" ")[0].split("/");
+for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+  const sq = document.createElementNS(ns, "rect");
+  sq.setAttribute("x", f*S); sq.setAttribute("y", r*S);
+  sq.setAttribute("width", S); sq.setAttribute("height", S);
+  sq.setAttribute("fill", (r+f)%2 ? "#4a6a8a" : "#a8c0d8");
+  svg.appendChild(sq);
+}
+// highlight the mate square f7 and the knight that can't defend it
+[[5,2],[5,1]].forEach(([f,r])=>{
+  const h = document.createElementNS(ns,"rect");
+  h.setAttribute("x",f*S); h.setAttribute("y",r*S);
+  h.setAttribute("width",S); h.setAttribute("height",S);
+  h.setAttribute("fill","#3fb950"); h.setAttribute("opacity","0.35");
+  svg.appendChild(h);
+});
+rows.forEach((row, r) => {
+  let f = 0;
+  for (const ch of row) {
+    if (/\d/.test(ch)) { f += +ch; continue; }
+    const t = document.createElementNS(ns, "text");
+    t.setAttribute("x", f*S + S/2); t.setAttribute("y", r*S + S/2 + 24);
+    t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "62");
+    t.setAttribute("fill", ch === ch.toUpperCase() ? "#fafafa" : "#111");
+    t.setAttribute("style","paint-order:stroke;stroke:" + (ch===ch.toUpperCase() ? "#333" : "#eee") + ";stroke-width:1.4px");
+    t.textContent = GLYPH[ch]; svg.appendChild(t);
+    f++;
+  }
+});
+// arrow Qh5 → f7
+const arr = document.createElementNS(ns,"line");
+arr.setAttribute("x1",7*S+S/2); arr.setAttribute("y1",3*S+S/2);
+arr.setAttribute("x2",5*S+S/2+10); arr.setAttribute("y2",1*S+S/2+10);
+arr.setAttribute("stroke","#3fb950"); arr.setAttribute("stroke-width","9");
+arr.setAttribute("stroke-linecap","round"); arr.setAttribute("opacity","0.9");
+svg.appendChild(arr);
+</script>
+</body></html>

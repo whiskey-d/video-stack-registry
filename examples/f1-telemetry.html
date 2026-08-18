@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><title>f1-telemetry demo</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#0d1117}
+  #frame{width:1280px;height:720px;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#12161d 0%,#0d1117 60%);
+    font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#e6edf3}
+  #title{position:absolute;left:56px;top:44px;font-size:32px;font-weight:700;z-index:5}
+  #sub{position:absolute;left:56px;top:90px;font-size:16px;color:#8b949e;z-index:5}
+  #delta{position:absolute;right:56px;top:44px;text-align:right;z-index:5}
+  #delta .n{font-size:44px;font-weight:800;color:#58a6ff}
+  #delta .l{font-size:13px;color:#8b949e;letter-spacing:.14em}
+  #chart{position:absolute;left:30px;right:30px;top:140px;bottom:64px}
+  .chip{position:absolute;font-size:14px;color:#8b949e;border:1px solid #21262d;
+    border-radius:6px;padding:5px 11px;background:#11161d;z-index:5}
+</style></head><body>
+<div id="frame">
+  <div id="title">WHO BRAKES LATER INTO TURN 4?</div>
+  <div id="sub">throttle &amp; brake vs distance · two laps overlaid</div>
+  <div id="delta"><div class="l">GAP AT APEX</div><div class="n">+0.14s</div></div>
+  <div id="chart"></div>
+  <div class="chip" style="left:56px;bottom:20px">fastf1 → data/turn4.json → echarts / d3 → remotion</div>
+</div>
+<script>
+// Deterministic synthetic telemetry shaped like a FastF1 car_data dump.
+// Smoothstep so traces read as human inputs, not square waves.
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const N = 300, dist = [], thrA = [], thrB = [], brkA = [], brkB = [];
+for (let i = 0; i < N; i++) {
+  const d = i * 2;              // metres; corner apex ~400m
+  dist.push(d);
+  // VER brakes at 290m, HAM at 310m (later), both release into the apex
+  const brake = (bp) => 96 * ss(bp, bp + 26, d) * (1 - ss(365, 425, d));
+  // throttle: lift as braking starts, feed back in from the apex
+  const thr = (bp, exit) => 100 * (1 - ss(bp - 12, bp + 18, d)) + 100 * ss(exit, exit + 85, d);
+  brkA.push(brake(290)); brkB.push(brake(310));
+  thrA.push(Math.min(100, thr(290, 415))); thrB.push(Math.min(100, thr(310, 425)));
+}
+const c = echarts.init(document.getElementById("chart"), null, {renderer:"canvas"});
+c.setOption({
+  animation:false, backgroundColor:"transparent",
+  color:["#58a6ff","#d29922","#58a6ff","#d29922"], // legend swatches match series
+  grid:{left:70,right:30,top:40,bottom:46},
+  legend:{textStyle:{color:"#8b949e",fontSize:14},top:0,
+    data:["VER throttle","HAM throttle","VER brake","HAM brake"]},
+  xAxis:{type:"category",data:dist,name:"distance (m)",nameLocation:"middle",nameGap:32,
+    axisLabel:{color:"#8b949e",interval:49},axisLine:{lineStyle:{color:"#21262d"}},
+    nameTextStyle:{color:"#8b949e"}},
+  yAxis:{type:"value",max:100,name:"%",axisLabel:{color:"#8b949e"},
+    splitLine:{lineStyle:{color:"#161b22"}},nameTextStyle:{color:"#8b949e"}},
+  series:[
+    {name:"VER throttle",type:"line",data:thrA,symbol:"none",lineStyle:{width:3,color:"#58a6ff"},
+      markArea:{silent:true,itemStyle:{color:"rgba(248,81,73,0.07)"},
+        label:{show:true,color:"#f85149",fontFamily:"monospace",fontWeight:"bold",fontSize:13,position:"top"},
+        data:[[{name:"BRAKING ZONE",xAxis:145},{xAxis:212}]]}},
+    {name:"HAM throttle",type:"line",data:thrB,symbol:"none",lineStyle:{width:3,color:"#d29922"}},
+    {name:"VER brake",type:"line",data:brkA,symbol:"none",lineStyle:{width:2,color:"#58a6ff",type:"dashed"},
+      areaStyle:{color:"rgba(88,166,255,0.10)"}},
+    {name:"HAM brake",type:"line",data:brkB,symbol:"none",lineStyle:{width:2,color:"#d29922",type:"dashed"},
+      areaStyle:{color:"rgba(210,153,34,0.10)"}},
+  ],
+});
+</script>
+</body></html>
